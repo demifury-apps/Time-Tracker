@@ -1,12 +1,12 @@
 {
   "id": "./app",
-  "name": "Time Tracker",
-  "short_name": "Time",
+  "name": "Life Tracker",
+  "short_name": "Life",
   "start_url": "./?app=1",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0d0d0d",
-  "theme_color": "#0d0d0d",
+  "background_color": "#17181a",
+  "theme_color": "#17181a",
   "icons": [
     {
       "src": "icon-192.png",
