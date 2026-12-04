@@ -157,7 +157,7 @@ var GN={sztuka:'Sztuka i foto',gry:'Gry i fandom',szermierka:'Szermierka',taniec
 var TABS=[['plan','Mój plan'],['ocen','Oceń'],['tydzien','Tydzień'],['wieczor','Wieczory'],['lista','Lista'],['ceny','Ceny'],['zrodla','Źródła']];
 var SEC=[['dzis','Dziś','<path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z"/>'],['kal','Kalendarz','<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'],['wyd','Wydarzenia','<path d="m12 4 2.4 5.2 5.6.7-4.1 3.9 1 5.7-4.9-2.8-4.9 2.8 1-5.7L4 9.900l5.600-.7z"/>'],['praca','Praca','<rect x="3.500" y="8" width="17" height="11.500" rx="2"/><path d="M9 8V5.500h6V8M3.500 13h17"/>'],['czas','Czas','<circle cx="12" cy="12.500" r="7.500"/><path d="M12 8.500v4.300l2.800 1.700"/>']];
 var KN={jam:'Jam',event:'Wydarzenie',study:'Studia',admin:'Zadanie lub termin',check:'Punkt kontrolny'},KP={3:'Ważne',2:'Normalne',1:'Opcjonalne'};
-var JS={wyslane:'Wysłane',rozmowa:'Rozmowa',odmowa:'Odmowa'}; /* status 'nie' = greyed out, the Monday search never proposes it again; 'stare' = he marked it as no longer open, says nothing about his taste */
+var JS={przyg:'W przygotowaniu',wyslane:'Wysłane',rozmowa:'Rozmowa',odmowa:'Odmowa'}; /* status 'nie' = greyed out, the Monday search never proposes it again; 'przyg' = being prepared, not sent yet, so it has no date; 'stare' = he marked it as no longer open, says nothing about his taste */
 var JC={foto:'Fotografia i wideo',media:'Fotoreportaż i media',model:'Modeling i pozowanie',grafika:'Grafika i ilustracja',druk3d:'Druk 3D i modele',gry:'Gry i 3D',ai:'AI',nauka:'Uczenie i warsztaty',kultura:'Muzea, kultura, kawiarnie',sklep:'Sklep i obsługa',biuro:'Biuro i recepcja',proste:'Magazyn i proste prace',inne:'Inne'};
 function jc(o){return JC[o.c]?o.c:'inne';}
 var ST={napisane:'Napisałem',zapis:'Zapisany',bylem:'Byłem'};
@@ -381,8 +381,8 @@ V.dzis=function(){
   nx.sort(function(a,b){return a[0].localeCompare(b[0]);});
   h+=nx.length?'<div class="st">'+nx.slice(0,8).map(function(x){return x[1];}).join('')+'</div>'+(nx.length>8?'<p class="mut">Jeszcze '+(nx.length-8)+' w kalendarzu.</p>':''):'<p class="mut">Brak terminów.</p>';
   h+='<button data-kv="rok">Wszystkie duże plany</button></section><section class="bx"><h2>Praca</h2>';
-  var rd=J.picks.concat(J.rows.filter(function(o){return gj(o.id).r>=2;})).filter(function(o){return !gj(o.id).s&&!jshut(o);}).sort(function(a,b){return gj(b.id).r-gj(a.id).r;});
-  h+='<div class="nums"><div class="num">'+sentWk()+' z '+J.goal+'<span>wysłane w tym tygodniu</span></div><div class="num">'+rd.length+'<span>czeka na wysłanie</span></div></div><div class="st">'+rd.slice(0,3).map(function(o){return '<button class="e" style="--cc:var(--acc)" data-o="job:'+esc(o.id)+'"><span class="h"><span>'+esc(o.t)+'</span>'+(gj(o.id).r?'<span class="rb r'+gj(o.id).r+'">'+gj(o.id).r+'</span>':'')+'</span>'+esc([o.f,o.w].filter(Boolean).join(' · '))+'</button>';}).join('')+'</div><button data-sec="praca">Wszystkie oferty</button></section>';
+  var prep=function(o){return gj(o.id).s==='przyg';},rd=J.picks.concat(J.rows.filter(function(o){return gj(o.id).r>=2||prep(o);})).filter(function(o){return (!gj(o.id).s||prep(o))&&!jshut(o);}).sort(function(a,b){return prep(b)-prep(a)||gj(b.id).r-gj(a.id).r;});
+  h+='<div class="nums"><div class="num">'+sentWk()+' z '+J.goal+'<span>wysłane w tym tygodniu</span></div><div class="num">'+rd.length+'<span>czeka na wysłanie</span></div></div><div class="st">'+rd.slice(0,3).map(function(o){return '<button class="e" style="--cc:var(--acc)" data-o="job:'+esc(o.id)+'"><span class="h"><span>'+esc(o.t)+'</span>'+(gj(o.id).r?'<span class="rb r'+gj(o.id).r+'">'+gj(o.id).r+'</span>':'')+'</span>'+(prep(o)?'<b>W przygotowaniu</b> · ':'')+esc([o.f,o.w].filter(Boolean).join(' · '))+'</button>';}).join('')+'</div><button data-sec="praca">Wszystkie oferty</button></section>';
   h+='<section class="bx"><h2>Czas</h2>'+(HR.day===TODAY?'<div class="nums"><div class="num">'+String(HR.today).replace('.',',')+' h<span>dzisiaj</span></div><div class="num">'+String(HR.week).replace('.',',')+' h<span>w tym tygodniu</span></div></div>':'<p class="mut">Godziny pokażą się po synchronizacji.</p>')+'<button data-sec="czas">Zapisz godziny</button></section></div>';
   return h;
 };
@@ -392,7 +392,7 @@ function lastZ(o){return o.zm&&o.zm.length&&fresh(o.zm[o.zm.length-1][0])?o.zm[o
 function jshut(o){return o.cs==='zamkniete';}
 function jold(o){return gj(o.id).s==='stare';} /* marked by the user, off the list at once */
 function jgone(o){return jold(o)||jshut(o)&&o.cz<=plus(TODAY,-7);} /* closed for a week: off the list, rating and note stay */
-function jobtn(o){var s=gj(o.id).s;return o.m||JS[s]?'':'<button data-jo="'+esc(o.id)+'">'+(s==='stare'?'Jednak aktualne':'Nieaktualne')+'</button>';}
+function jobtn(o){var s=gj(o.id).s;return o.m||JS[s]&&s!=='przyg'?'':'<button data-jo="'+esc(o.id)+'">'+(s==='stare'?'Jednak aktualne':'Nieaktualne')+'</button>';}
 function jnew(o){var s=gj(o.id);return !jshut(o)&&fresh(o.d)&&!s.r&&!s.s;}
 function enew(i){var s=gs(i.id);return fresh(i.dn)&&!s.r&&!s.g&&!s.s;}
 function jtag(o){
@@ -402,7 +402,7 @@ function jtag(o){
 function jck(o){return jshut(o)?dm(o.ck)+', ogłoszenie już nieaktualne':o.cs==='ok'?dm(o.ck)+', ogłoszenie aktualne':o.cs==='blokada'?(o.ck?dm(o.ck)+' strona się nie otworzyła':'Ta strona nie wpuszcza automatów')+', sprawdź sam'+(o.cok?'. Ostatnio aktualne '+dm(o.cok):''):'';}
 function zms(l){return l&&l.length?'<dt>Zmiany</dt><dd><ul>'+l.slice().reverse().map(function(z){return '<li>'+dm(z[0])+': '+esc(z[1])+'</li>';}).join('')+'</ul></dd>':'';}
 /* ---------- jobs ---------- */
-function sentWk(){var mon=plus(TODAY,-((D8(TODAY).getDay()+6)%7));return J.picks.concat(J.rows).filter(function(o){var s=gj(o.id);return JS[s.s]&&s.d>=mon&&s.d<=TODAY;}).length;}
+function sentWk(){var mon=plus(TODAY,-((D8(TODAY).getDay()+6)%7));return J.picks.concat(J.rows).filter(function(o){var s=gj(o.id);return JS[s.s]&&s.s!=='przyg'&&s.d>=mon&&s.d<=TODAY;}).length;}
 function md(t){
   var out='',ul=false;String(t).split('\n').forEach(function(x){
     var li=/^[-*] /.test(x),b=esc(li?x.slice(2):x).replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g,'$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
@@ -412,7 +412,7 @@ function md(t){
 }
 function jrow(o){
   var s=gj(o.id),a=[o.f,o.w,o.h,o.p].filter(function(x){return x&&x!=='nie podano'&&x!=='firma nie podana';}).join(' · ');
-  return '<div class="jb'+(s.s==='nie'?' gray':jshut(o)||jold(o)?' old':'')+(sel==='job:'+o.id?' sel':'')+'" data-o="job:'+esc(o.id)+'"><div><button class="nm">'+esc(o.t)+'</button>'+' <span class="mut">'+JC[jc(o)]+(o.m?' · miejsce':'')+'</span>'+(o.far?' <span class="stb">za daleko</span>':'')+jtag(o)+'<p>'+esc(a)+'</p>'+(lastZ(o)&&!jshut(o)?'<p><b>Zmiana:</b> '+esc(lastZ(o)[1])+'</p>':'')+(s.n?'<p><b>Notatka:</b> '+esc(s.n)+'</p>':'')+'</div><div class="ss">'+(o.u[0]?'<a class="lk" href="'+esc(o.u[0][1])+'" target="_blank" rel="noopener noreferrer">'+(o.m?'Strona':'Ogłoszenie')+'</a>':'')+(JS[s.s]?'<span class="stb">'+JS[s.s]+(s.d?' '+dm(s.d):'')+'</span>':(s.s==='nie'||s.s==='stare'?'':'<button data-js="wyslane" data-id="'+esc(o.id)+'">Wysłane</button>')+rate('job:'+o.id)+jobtn(o))+'</div></div>';
+  return '<div class="jb'+(s.s==='nie'?' gray':jshut(o)||jold(o)?' old':'')+(sel==='job:'+o.id?' sel':'')+'" data-o="job:'+esc(o.id)+'"><div><button class="nm">'+esc(o.t)+'</button>'+' <span class="mut">'+JC[jc(o)]+(o.m?' · miejsce':'')+'</span>'+(o.far?' <span class="stb">za daleko</span>':'')+jtag(o)+'<p>'+esc(a)+'</p>'+(lastZ(o)&&!jshut(o)?'<p><b>Zmiana:</b> '+esc(lastZ(o)[1])+'</p>':'')+(s.n?'<p><b>Notatka:</b> '+esc(s.n)+'</p>':'')+'</div><div class="ss">'+(o.u[0]?'<a class="lk" href="'+esc(o.u[0][1])+'" target="_blank" rel="noopener noreferrer">'+(o.m?'Strona':'Ogłoszenie')+'</a>':'')+(JS[s.s]?'<span class="stb'+(s.s==='przyg'?' zm':'')+'">'+JS[s.s]+(s.d?' '+dm(s.d):'')+'</span>'+(s.s==='przyg'?'<button data-js="wyslane" data-id="'+esc(o.id)+'">Wysłane</button><button data-js="przyg" data-id="'+esc(o.id)+'">Cofnij</button>'+jobtn(o):''):(s.s==='nie'||s.s==='stare'?'':'<button data-js="przyg" data-id="'+esc(o.id)+'">Przygotowuję</button><button data-js="wyslane" data-id="'+esc(o.id)+'">Wysłane</button>')+rate('job:'+o.id)+jobtn(o))+'</div></div>';
 }
 V.praca=function(){
   if(ui.jt==='ocen')return ocenJ();
@@ -421,7 +421,9 @@ V.praca=function(){
   if(ui.jt==='notatki'){h+='<div class="hd"><h2>Ustalenia z szukania</h2></div>'+J.notes.map(function(n){return '<h3>'+esc(n[0])+'</h3>'+md(n[1]);}).join('')+'<h3>Pełne notatki w Obsidianie, tylko na komputerze</h3><div class="hd">'+J.full.map(function(f){return '<a class="lk" href="obsidian://open?vault='+encodeURIComponent('Ai Masterbrain')+'&amp;file='+encodeURIComponent(f[1])+'">'+esc(f[0])+'</a>';}).join('')+'</div>';return h;}
   if(ui.jt==='wtoku'){
     var t=all.filter(function(o){return JS[st(o)]&&q1(o);}).sort(function(a,b){return (gj(b.id).d||'').localeCompare(gj(a.id).d||'');});
-    return h+'<div class="hd"><h2>Wysłane i w toku</h2></div>'+(t.length?t.map(jrow).join(''):empty('Jeszcze nic nie wysłane.'));
+    var pr=t.filter(function(o){return st(o)==='przyg';}).sort(function(a,b){return jshut(a)-jshut(b)||gj(b.id).r-gj(a.id).r;});t=t.filter(function(o){return st(o)!=='przyg';});
+    h+='<div class="hd"><h2>W przygotowaniu</h2><span class="mut">'+pr.length+'</span></div>'+(pr.length?pr.map(jrow).join(''):'<p class="mut">Nic w przygotowaniu. Kliknij „Przygotowuję” przy ofercie.</p>');
+    return h+'<div class="hd" style="margin-top:22px"><h2>Wysłane i dalej</h2></div>'+(t.length?t.map(jrow).join(''):empty('Jeszcze nic nie wysłane.'));
   }
   var live=function(o){return st(o)!=='nie'&&!jold(o);},mine=function(o){return o.pick||o.msg;},hot=function(o){return jnew(o)||!!lastZ(o)&&!jshut(o)&&live(o);},open=function(o){var x=gj(o.id);return !JS[x.s]&&(ui.jo||!jgone(o))&&!(ui.jn&&!hot(o))&&!(ui.jg&&x.s==='nie')&&(ui.jr===-1?!x.r&&x.s!=='nie':x.r>=ui.jr);},best=function(a,b){var x=gj(a.id),y=gj(b.id);return (x.s==='nie')-(y.s==='nie')||(jshut(a)||jold(a))-(jshut(b)||jold(b))||y.r-x.r;},ng=all.filter(function(o){return st(o)==='nie';}).length;
   var l=all.filter(function(o){return mine(o)&&open(o)&&q1(o);}).sort(best),r=all.filter(function(o){return !mine(o)&&open(o)&&q1(o)&&!(ui.jf&&o.far);}).sort(function(a,b){return best(a,b)||(a.m||0)-(b.m||0)||(b.d||'').localeCompare(a.d||'');});
@@ -649,7 +651,7 @@ document.addEventListener('click',function(e){
   if((b=t.closest('[data-jt]'))){ui.jt=b.getAttribute('data-jt');return go();}
   if(t.closest('[data-new]'))return openP('new:1');
   if((b=t.closest('[data-jo]'))){var oi=b.getAttribute('data-jo'),oj=gj(oi);setK('job',oi,{s:oj.s!=='stare'?'stare':oj.d?'wyslane':''});return render();}
-  if((b=t.closest('[data-js]'))){var ji=b.getAttribute('data-id')||sel.slice(4),js=b.getAttribute('data-js'),o0=gj(ji),nv=o0.s===js?'':js;setK('job',ji,{s:nv,d:nv&&nv!=='nie'?(o0.d||TODAY):''});return render();}
+  if((b=t.closest('[data-js]'))){var ji=b.getAttribute('data-id')||sel.slice(4),js=b.getAttribute('data-js'),o0=gj(ji),nv=o0.s===js?'':js;setK('job',ji,{s:nv,d:nv&&nv!=='przyg'?(o0.d||TODAY):''});return render();}
   if((b=t.closest('[data-pp]'))){setK(sel.split(':')[0],sel.slice(sel.indexOf(':')+1),{p:+b.getAttribute('data-pp')});return render();}
   if((b=t.closest('[data-pk],[data-px]'))){var pe=plist().filter(function(x){return x.id===sel;})[0];setK(sel.split(':')[0],sel.slice(sel.indexOf(':')+1),b.hasAttribute('data-pk')?{k:!pe.k}:{x:!pe.x});return render();}
   if((b=t.closest('[data-gx]'))){var gi=b.getAttribute('data-gx'),gq=plist().filter(function(x){return x.id===gi;})[0];setK(gi.split(':')[0],gi.slice(gi.indexOf(':')+1),{x:!gq.x});return render();}
