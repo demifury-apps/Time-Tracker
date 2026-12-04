@@ -157,7 +157,7 @@ var GN={sztuka:'Sztuka i foto',gry:'Gry i fandom',szermierka:'Szermierka',taniec
 var TABS=[['plan','Mój plan'],['ocen','Oceń'],['tydzien','Tydzień'],['wieczor','Wieczory'],['lista','Lista'],['ceny','Ceny'],['zrodla','Źródła']];
 var SEC=[['dzis','Dziś','<path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z"/>'],['kal','Kalendarz','<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'],['wyd','Wydarzenia','<path d="m12 4 2.4 5.2 5.6.7-4.1 3.9 1 5.7-4.9-2.8-4.9 2.8 1-5.7L4 9.900l5.600-.7z"/>'],['praca','Praca','<rect x="3.500" y="8" width="17" height="11.500" rx="2"/><path d="M9 8V5.500h6V8M3.500 13h17"/>'],['czas','Czas','<circle cx="12" cy="12.500" r="7.500"/><path d="M12 8.500v4.300l2.800 1.700"/>']];
 var KN={jam:'Jam',event:'Wydarzenie',study:'Studia',admin:'Zadanie lub termin',check:'Punkt kontrolny'},KP={3:'Ważne',2:'Normalne',1:'Opcjonalne'};
-var JS={wyslane:'Wysłane',rozmowa:'Rozmowa',odmowa:'Odmowa'}; /* status 'nie' = greyed out, the Monday search never proposes it again */
+var JS={wyslane:'Wysłane',rozmowa:'Rozmowa',odmowa:'Odmowa'}; /* status 'nie' = greyed out, the Monday search never proposes it again; 'stare' = he marked it as no longer open, says nothing about his taste */
 var JC={foto:'Fotografia i wideo',media:'Fotoreportaż i media',model:'Modeling i pozowanie',grafika:'Grafika i ilustracja',druk3d:'Druk 3D i modele',gry:'Gry i 3D',ai:'AI',nauka:'Uczenie i warsztaty',kultura:'Muzea, kultura, kawiarnie',sklep:'Sklep i obsługa',biuro:'Biuro i recepcja',proste:'Magazyn i proste prace',inne:'Inne'};
 function jc(o){return JC[o.c]?o.c:'inne';}
 var ST={napisane:'Napisałem',zapis:'Zapisany',bylem:'Byłem'};
@@ -390,17 +390,19 @@ V.dzis=function(){
 function fresh(d){return !!d&&d>plus(TODAY,-7)&&d<=TODAY;}
 function lastZ(o){return o.zm&&o.zm.length&&fresh(o.zm[o.zm.length-1][0])?o.zm[o.zm.length-1]:null;}
 function jshut(o){return o.cs==='zamkniete';}
-function jgone(o){return jshut(o)&&o.cz<=plus(TODAY,-7);} /* closed for a week: off the list, rating and note stay */
+function jold(o){return gj(o.id).s==='stare';} /* marked by the user, off the list at once */
+function jgone(o){return jold(o)||jshut(o)&&o.cz<=plus(TODAY,-7);} /* closed for a week: off the list, rating and note stay */
+function jobtn(o){var s=gj(o.id).s;return o.m||JS[s]?'':'<button data-jo="'+esc(o.id)+'">'+(s==='stare'?'Jednak aktualne':'Nieaktualne')+'</button>';}
 function jnew(o){var s=gj(o.id);return !jshut(o)&&fresh(o.d)&&!s.r&&!s.s;}
 function enew(i){var s=gs(i.id);return fresh(i.dn)&&!s.r&&!s.g&&!s.s;}
 function jtag(o){
-  if(jshut(o))return ' <span class="stb od">nieaktualne '+dm(o.cz)+'</span>';
+  if(jshut(o)||jold(o))return ' <span class="stb od">nieaktualne'+(jshut(o)?' '+dm(o.cz):'')+'</span>';
   return (lastZ(o)?' <span class="stb zm">zmiana '+dm(lastZ(o)[0])+'</span>':jnew(o)?' <span class="stb nw">nowe</span>':'')+(o.cs==='blokada'?' <span class="stb od">sprawdź sam</span>':'')+(o.do?' <span class="stb">'+(o.do<TODAY?'termin minął ':'do ')+dm(o.do)+'</span>':'');
 }
 function jck(o){return jshut(o)?dm(o.ck)+', ogłoszenie już nieaktualne':o.cs==='ok'?dm(o.ck)+', ogłoszenie aktualne':o.cs==='blokada'?(o.ck?dm(o.ck)+' strona się nie otworzyła':'Ta strona nie wpuszcza automatów')+', sprawdź sam'+(o.cok?'. Ostatnio aktualne '+dm(o.cok):''):'';}
 function zms(l){return l&&l.length?'<dt>Zmiany</dt><dd><ul>'+l.slice().reverse().map(function(z){return '<li>'+dm(z[0])+': '+esc(z[1])+'</li>';}).join('')+'</ul></dd>':'';}
 /* ---------- jobs ---------- */
-function sentWk(){var mon=plus(TODAY,-((D8(TODAY).getDay()+6)%7));return J.picks.concat(J.rows).filter(function(o){var s=gj(o.id);return s.s&&s.s!=='nie'&&s.d>=mon&&s.d<=TODAY;}).length;}
+function sentWk(){var mon=plus(TODAY,-((D8(TODAY).getDay()+6)%7));return J.picks.concat(J.rows).filter(function(o){var s=gj(o.id);return JS[s.s]&&s.d>=mon&&s.d<=TODAY;}).length;}
 function md(t){
   var out='',ul=false;String(t).split('\n').forEach(function(x){
     var li=/^[-*] /.test(x),b=esc(li?x.slice(2):x).replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g,'$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
@@ -410,7 +412,7 @@ function md(t){
 }
 function jrow(o){
   var s=gj(o.id),a=[o.f,o.w,o.h,o.p].filter(function(x){return x&&x!=='nie podano'&&x!=='firma nie podana';}).join(' · ');
-  return '<div class="jb'+(s.s==='nie'?' gray':jshut(o)?' old':'')+(sel==='job:'+o.id?' sel':'')+'" data-o="job:'+esc(o.id)+'"><div><button class="nm">'+esc(o.t)+'</button>'+' <span class="mut">'+JC[jc(o)]+(o.m?' · miejsce':'')+'</span>'+(o.far?' <span class="stb">za daleko</span>':'')+jtag(o)+'<p>'+esc(a)+'</p>'+(lastZ(o)&&!jshut(o)?'<p><b>Zmiana:</b> '+esc(lastZ(o)[1])+'</p>':'')+(s.n?'<p><b>Notatka:</b> '+esc(s.n)+'</p>':'')+'</div><div class="ss">'+(o.u[0]?'<a class="lk" href="'+esc(o.u[0][1])+'" target="_blank" rel="noopener noreferrer">'+(o.m?'Strona':'Ogłoszenie')+'</a>':'')+(JS[s.s]?'<span class="stb">'+JS[s.s]+(s.d?' '+dm(s.d):'')+'</span>':(s.s==='nie'?'':'<button data-js="wyslane" data-id="'+esc(o.id)+'">Wysłane</button>')+rate('job:'+o.id))+'</div></div>';
+  return '<div class="jb'+(s.s==='nie'?' gray':jshut(o)||jold(o)?' old':'')+(sel==='job:'+o.id?' sel':'')+'" data-o="job:'+esc(o.id)+'"><div><button class="nm">'+esc(o.t)+'</button>'+' <span class="mut">'+JC[jc(o)]+(o.m?' · miejsce':'')+'</span>'+(o.far?' <span class="stb">za daleko</span>':'')+jtag(o)+'<p>'+esc(a)+'</p>'+(lastZ(o)&&!jshut(o)?'<p><b>Zmiana:</b> '+esc(lastZ(o)[1])+'</p>':'')+(s.n?'<p><b>Notatka:</b> '+esc(s.n)+'</p>':'')+'</div><div class="ss">'+(o.u[0]?'<a class="lk" href="'+esc(o.u[0][1])+'" target="_blank" rel="noopener noreferrer">'+(o.m?'Strona':'Ogłoszenie')+'</a>':'')+(JS[s.s]?'<span class="stb">'+JS[s.s]+(s.d?' '+dm(s.d):'')+'</span>':(s.s==='nie'||s.s==='stare'?'':'<button data-js="wyslane" data-id="'+esc(o.id)+'">Wysłane</button>')+rate('job:'+o.id)+jobtn(o))+'</div></div>';
 }
 V.praca=function(){
   if(ui.jt==='ocen')return ocenJ();
@@ -421,11 +423,11 @@ V.praca=function(){
     var t=all.filter(function(o){return JS[st(o)]&&q1(o);}).sort(function(a,b){return (gj(b.id).d||'').localeCompare(gj(a.id).d||'');});
     return h+'<div class="hd"><h2>Wysłane i w toku</h2></div>'+(t.length?t.map(jrow).join(''):empty('Jeszcze nic nie wysłane.'));
   }
-  var live=function(o){return st(o)!=='nie';},mine=function(o){return o.pick||o.msg;},hot=function(o){return jnew(o)||!!lastZ(o)&&!jshut(o)&&st(o)!=='nie';},open=function(o){var x=gj(o.id);return !JS[x.s]&&!jgone(o)&&!(ui.jn&&!hot(o))&&!(ui.jg&&x.s==='nie')&&(ui.jr===-1?!x.r&&x.s!=='nie':x.r>=ui.jr);},best=function(a,b){var x=gj(a.id),y=gj(b.id);return (x.s==='nie')-(y.s==='nie')||jshut(a)-jshut(b)||y.r-x.r;},ng=all.filter(function(o){return st(o)==='nie';}).length;
+  var live=function(o){return st(o)!=='nie'&&!jold(o);},mine=function(o){return o.pick||o.msg;},hot=function(o){return jnew(o)||!!lastZ(o)&&!jshut(o)&&live(o);},open=function(o){var x=gj(o.id);return !JS[x.s]&&(ui.jo||!jgone(o))&&!(ui.jn&&!hot(o))&&!(ui.jg&&x.s==='nie')&&(ui.jr===-1?!x.r&&x.s!=='nie':x.r>=ui.jr);},best=function(a,b){var x=gj(a.id),y=gj(b.id);return (x.s==='nie')-(y.s==='nie')||(jshut(a)||jold(a))-(jshut(b)||jold(b))||y.r-x.r;},ng=all.filter(function(o){return st(o)==='nie';}).length;
   var l=all.filter(function(o){return mine(o)&&open(o)&&q1(o);}).sort(best),r=all.filter(function(o){return !mine(o)&&open(o)&&q1(o)&&!(ui.jf&&o.far);}).sort(function(a,b){return best(a,b)||(a.m||0)-(b.m||0)||(b.d||'').localeCompare(a.d||'');});
-  h+='<div class="hd"><label>Ocena <select data-u="jr">'+[[0,'każda'],[-1,'nieocenione'],[1,'1 i wyżej'],[2,'2 i 3'],[3,'tylko 3']].map(function(x){return '<option value="'+x[0]+'"'+(ui.jr===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label><label><input type="checkbox" data-u="jg"'+(ui.jg?' checked':'')+'> Ukryj wyszarzone ('+ng+')</label><label><input type="checkbox" data-u="jn"'+(ui.jn?' checked':'')+'> Tylko nowe i zmienione ('+all.filter(function(o){return !JS[st(o)]&&hot(o);}).length+')</label><span class="mut">1 może, 2 chętnie, 3 koniecznie</span></div>';
+  h+='<div class="hd"><label>Ocena <select data-u="jr">'+[[0,'każda'],[-1,'nieocenione'],[1,'1 i wyżej'],[2,'2 i 3'],[3,'tylko 3']].map(function(x){return '<option value="'+x[0]+'"'+(ui.jr===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label><label><input type="checkbox" data-u="jg"'+(ui.jg?' checked':'')+'> Ukryj wyszarzone ('+ng+')</label><label><input type="checkbox" data-u="jo"'+(ui.jo?' checked':'')+'> Pokaż nieaktualne ('+all.filter(function(o){return !JS[st(o)]&&jgone(o);}).length+')</label><label><input type="checkbox" data-u="jn"'+(ui.jn?' checked':'')+'> Tylko nowe i zmienione ('+all.filter(function(o){return !JS[st(o)]&&hot(o);}).length+')</label><span class="mut">1 może, 2 chętnie, 3 koniecznie</span></div>';
   h+='<div class="hd"><h2>Wybrane, do wysłania</h2><span class="mut">'+l.filter(function(o){return live(o)&&!jshut(o);}).length+' · wysłane w tym tygodniu: '+sentWk()+' z '+J.goal+'</span></div>'+(l.length?l.map(jrow).join(''):'<p class="mut">Nic nie czeka na wysłanie'+(ui.jc.length||q||ui.jr?' przy tych filtrach':'')+'.</p>');
-  h+='<div class="hd" style="margin-top:22px"><h2>Pozostałe</h2><span class="mut">'+r.filter(live).length+' · jeszcze niewybrane</span><label><input type="checkbox" data-u="jf"'+(ui.jf?' checked':'')+'> Ukryj za dalekie</label></div><p class="mut">'+(J.scan?'Ostatnie sprawdzenie ofert: '+dm(J.scan)+'. Nieaktualne znikają po tygodniu.':'Starsze ogłoszenia mogą już nie działać.')+' „Miejsce” to firma lub instytucja, do której można się odezwać bez ogłoszenia.</p>';
+  h+='<div class="hd" style="margin-top:22px"><h2>Pozostałe</h2><span class="mut">'+r.filter(live).length+' · jeszcze niewybrane</span><label><input type="checkbox" data-u="jf"'+(ui.jf?' checked':'')+'> Ukryj za dalekie</label></div><p class="mut">'+(J.scan?'Ostatnie sprawdzenie ofert: '+dm(J.scan)+'. Ogłoszenia zamknięte przez firmę znikają po tygodniu, oznaczone przez Ciebie od razu.':'Starsze ogłoszenia mogą już nie działać.')+' „Miejsce” to firma lub instytucja, do której można się odezwać bez ogłoszenia.</p>';
   if(!r.length)return h+empty('Nic nie pasuje.');
   return h+Object.keys(JC).map(function(k){var a=r.filter(function(o){return jc(o)===k;}),c='j-'+k;return a.length?'<details class="cat" data-c="'+c+'"'+(shut[c]?'':' open')+'><summary>'+JC[k]+'<span>'+a.length+'</span></summary>'+a.map(jrow).join('')+'</details>':'';}).join('');
 };
@@ -443,7 +445,7 @@ V.ocen=function(){
   if(TI[i.id])h+='<button data-o="'+esc(i.id)+'">Oceń terminy osobno ('+terms(i.id).length+')</button>';
   return h+btns(un);
 };
-function btns(un){return '<div class="bt4"><button data-q="x"><b>X</b>Wyszarz</button><button data-q="1"><b>1</b>Może</button><button data-q="2"><b>2</b>Chętnie</button><button data-q="3"><b>3</b>Koniecznie</button></div><div class="hd">'+un+'<button data-q="skip">Pomiń →</button><span class="mut">Przesuń kartę w prawo: chętnie, w lewo: wyszarz. Klawisze: 1, 2, 3, X i strzałki</span></div></div>';}
+function btns(un,n){return '<div class="bt4"><button data-q="x"><b>X</b>Wyszarz</button><button data-q="1"><b>1</b>Może</button><button data-q="2"><b>2</b>Chętnie</button><button data-q="3"><b>3</b>Koniecznie</button></div><div class="hd">'+un+'<button data-q="skip">Pomiń →</button>'+(n?'<button data-q="n">Nieaktualne</button>':'')+'<span class="mut">Przesuń kartę w prawo: chętnie, w lewo: wyszarz. Klawisze: 1, 2, 3, X'+(n?', N (nieaktualne)':'')+' i strzałki</span></div></div>';}
 /* the same for job offers */
 var undoJ=[];
 function rateJ(){return ui.sec==='praca'&&ui.jt==='ocen';}
@@ -459,14 +461,14 @@ function ocenJ(){
   var h='<div class="oc" style="--cc:var(--acc)"><div class="hd"><span class="mut">Zostało '+c.length+(l.length>c.length?', pominięte '+(l.length-c.length):'')+'</span><label><input type="checkbox" data-u="jf"'+(ui.jf?' checked':'')+'> Ukryj za dalekie</label></div><article data-id="'+esc(o.id)+'"><div class="mut">'+JC[jc(o)]+(o.m?' · miejsce bez ogłoszenia':'')+(o.far?' <span class="stb">za daleko</span>':'')+jtag(o)+'</div><h2>'+esc(o.t)+'</h2><dl>';
   [['Firma',o.f],['Gdzie',o.w],['Wymiar',o.h],['Stawka',o.p],['Zgłoszenia do',o.do&&dm(o.do)],['Uwagi',o.x],['Notatka',gj(o.id).n]].forEach(function(x){if(x[1]&&x[1]!=='nie podano'&&x[1]!=='firma nie podana')h+='<dt>'+x[0]+'</dt><dd>'+esc(x[1])+'</dd>';});
   h+='</dl>'+(o.txt?'<p class="tx ot">'+esc(o.txt)+'</p>':'')+(o.u[0]?'<p><a href="'+esc(o.u[0][1])+'" target="_blank" rel="noopener noreferrer">'+(o.m?'Otwórz stronę':'Otwórz ogłoszenie')+'</a></p>':'')+'</article>';
-  return h+btns(un);
+  return h+btns(un,!o.m);
 }
 function quickJ(a){
   if(a==='again'){skip={};return render();}
   if(a==='undo'){var u=undoJ.pop();if(!u)return;if(u.skip)delete skip['job:'+u.id];else put('job:'+u.id,u.v);return render();}
-  var o=queueJ().filter(function(x){return !skip['job:'+x.id];})[0];if(!o)return;
+  var o=queueJ().filter(function(x){return !skip['job:'+x.id];})[0];if(!o||a==='n'&&o.m)return;
   undoJ.push({id:o.id,skip:a==='skip',v:Object.assign({},jv(o.id))});
-  if(a==='skip')skip['job:'+o.id]=1;else setK('job',o.id,a==='x'?{s:'nie'}:{r:+a});
+  if(a==='skip')skip['job:'+o.id]=1;else setK('job',o.id,a==='x'?{s:'nie'}:a==='n'?{s:'stare'}:{r:+a});
   render();
 }
 function quick1(a){if(rateJ())quickJ(a);else quick(a);var c=document.querySelector('.oc');if(c&&c.getBoundingClientRect().top<0)c.scrollIntoView();}
@@ -574,7 +576,7 @@ function pOther(){
   if(k==='job'){
     var o=JBY[id],s=gj(id);if(!o)return '';p.style.setProperty('--cc','var(--acc)');
     var h=ptop(JC[jc(o)]+(o.m?', miejsce bez ogłoszenia':''))+'<h2 tabindex="-1">'+esc(o.t)+'</h2><div class="acts">'+o.u.map(function(u,i){return '<a class="lk'+(i?'':' m')+'" href="'+esc(u[1])+'" target="_blank" rel="noopener noreferrer">'+(i||o.u.length>1?esc(u[0]):o.m?'Otwórz stronę':'Otwórz ogłoszenie')+'</a>';}).join('')+'</div>';
-    h+=rate('job:'+id)+(s.s==='nie'?'<div class="gr">Wyszarzone: poniedziałkowe szukanie nie zaproponuje tego ponownie.</div>':'')+'<div class="lb">Status'+(s.d?' ('+dm(s.d)+')':'')+'</div>'+chips('js',JS,s.s)+note2(s.n)+'<dl>';
+    h+=rate('job:'+id)+(s.s==='nie'?'<div class="gr">Wyszarzone: poniedziałkowe szukanie nie zaproponuje tego ponownie.</div>':s.s==='stare'?'<div class="gr">Nieaktualne: nie ma go na liście, ocena i notatka zostają. Nowe ogłoszenie tej firmy szukanie może znowu pokazać.</div>':'')+(jobtn(o)?'<div class="acts">'+jobtn(o)+'</div>':'')+'<div class="lb">Status'+(s.d?' ('+dm(s.d)+')':'')+'</div>'+chips('js',JS,s.s)+note2(s.n)+'<dl>';
     [['Firma',o.f],['Gdzie',o.w],['Wymiar',o.h],['Stawka',o.p],['Uwagi',o.x],['Zgłoszenia do',o.do&&dm(o.do)],['Znalezione',o.d&&dm(o.d)],['Sprawdzone',jck(o)]].forEach(function(r){if(r[1])h+='<dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd>';});
     h+=zms(o.zm)+'</dl>';if(o.uw)h+='<div class="gr"><b>Zanim wyślesz:</b> '+esc(o.uw)+'</div>';
     if(o.msg)h+='<div class="lb">Gotowa wiadomość</div><div class="msg">'+esc(o.msg)+'</div><button data-copy="'+esc(id)+'">Kopiuj wiadomość</button>';
@@ -646,6 +648,7 @@ document.addEventListener('click',function(e){
   if((b=t.closest('[data-jc]'))){var jk=b.getAttribute('data-jc'),jx=ui.jc.indexOf(jk);if(!jk)ui.jc=[];else if(jx<0)ui.jc.push(jk);else ui.jc.splice(jx,1);saveUI();return render();}
   if((b=t.closest('[data-jt]'))){ui.jt=b.getAttribute('data-jt');return go();}
   if(t.closest('[data-new]'))return openP('new:1');
+  if((b=t.closest('[data-jo]'))){var oi=b.getAttribute('data-jo'),oj=gj(oi);setK('job',oi,{s:oj.s!=='stare'?'stare':oj.d?'wyslane':''});return render();}
   if((b=t.closest('[data-js]'))){var ji=b.getAttribute('data-id')||sel.slice(4),js=b.getAttribute('data-js'),o0=gj(ji),nv=o0.s===js?'':js;setK('job',ji,{s:nv,d:nv&&nv!=='nie'?(o0.d||TODAY):''});return render();}
   if((b=t.closest('[data-pp]'))){setK(sel.split(':')[0],sel.slice(sel.indexOf(':')+1),{p:+b.getAttribute('data-pp')});return render();}
   if((b=t.closest('[data-pk],[data-px]'))){var pe=plist().filter(function(x){return x.id===sel;})[0];setK(sel.split(':')[0],sel.slice(sel.indexOf(':')+1),b.hasAttribute('data-pk')?{k:!pe.k}:{x:!pe.x});return render();}
@@ -684,7 +687,7 @@ document.addEventListener('submit',function(e){
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape'&&sel)return closeP();
   if(!(cur()==='ocen'||rateJ())||sel||e.repeat||e.ctrlKey||e.altKey||e.metaKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
-  var a={'1':'1','2':'2','3':'3',x:'x',X:'x',ArrowRight:'skip',ArrowLeft:'undo'}[e.key];if(a){e.preventDefault();quick1(a);}
+  var a={'1':'1','2':'2','3':'3',x:'x',X:'x',n:'n',N:'n',ArrowRight:'skip',ArrowLeft:'undo'}[e.key];if(a&&(a!=='n'||rateJ())){e.preventDefault();quick1(a);}
 });
 /* drag the card sideways with a finger, pen or mouse: right = 2, left = greyed out; up and down still scrolls */
 (function(){
