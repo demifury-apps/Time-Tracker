@@ -67,7 +67,7 @@ h2{font-size:1.2rem;margin:0}h3{font-size:1rem;margin:22px 0 8px}
 /* jobs */
 .jb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:9px 13px;margin-bottom:6px;cursor:pointer}.jb:hover{border-color:var(--acc)}.jb.sel{box-shadow:0 0 0 2px var(--acc)}
 .jb .nm{border:0;background:none;padding:0;font-weight:700;font-size:.98rem;text-align:left}.jb p{margin:2px 0 0;font-size:.84rem;color:var(--mut)}.jb .ss{display:flex;gap:5px;flex-wrap:wrap;align-items:center}.jb.gray>:first-child{opacity:.45}
-.stb.nw{background:var(--acc);color:var(--on)}.stb.zm{background:var(--r1);border-color:var(--r1);color:#1d1d1f}.stb.od{background:none;border-color:var(--r3);color:var(--r3)}.jb.old>:first-child{opacity:.6}
+.stb.nw{background:var(--acc);color:var(--on)}.stb.zm{background:var(--r1);border-color:var(--r1);color:#1d1d1f}.stb.od{background:none;border-color:var(--r3);color:var(--r3)}.jb.old>:first-child{opacity:.6}.gone{display:inline-block;min-width:1.2em;padding:0 5px;border-radius:99px;background:#c62828;color:#fff;font-size:.78rem;font-weight:800;line-height:1.35;text-align:center;cursor:help}.ml{font-size:.9rem;cursor:help}.cker{color:var(--r3);font-size:.74rem}.mls{display:flex;flex-direction:column;gap:6px}.mls>div{font-size:.84rem;overflow-wrap:anywhere}
 .lk{display:inline-block;border:1px solid var(--acc);border-radius:7px;padding:5px 11px;font-size:.86rem;text-decoration:none}.lk.m{background:var(--acc);color:var(--on);font-weight:600}
 .md p{margin:8px 0 4px}.md ul{margin:0 0 8px;padding-left:20px}.md li{margin:3px 0;font-size:.92rem;overflow-wrap:anywhere}
 details.cat>summary{font-size:1rem}
@@ -164,6 +164,12 @@ var JK={ogl:'Ogłoszenia',kontakt:'Kontakty',nabor:'Nabory'}; /* kinds of entrie
 function jk(o){return o.n?'nabor':o.m?'kontakt':'ogl';}
 function jwho(o){return o.n?', nabór':o.m?', kontakt bez ogłoszenia':'';}
 function nleft(o){return o.n&&o.do&&o.do>=TODAY?Math.round((D8(o.do)-D8(TODAY))/864e5):-1;}
+function jdet(o){
+  var c=jgn(o),l=jml(o),h='';
+  if(c)h+='<div class="gr">Codzienne sprawdzenie: ogłoszenia nie ma na stronie od '+dmm(c.d)+(c.w?' ('+esc(c.w)+')':'')+'.</div><div class="acts"><button data-gn="'+esc(o.id)+'">To pomyłka</button></div>';
+  if(l.length)h+='<div class="lb">Odpowiedzi z poczty</div><div class="mls">'+l.map(function(m){return '<div>'+dmm(m.d.slice(0,10))+(m.d.length>10?' '+esc(m.d.slice(11,16)):'')+' · '+esc(m.f||'')+' · „'+esc(m.s)+'” '+mlk(m)+'</div>';}).join('')+'</div>';
+  return h;
+}
 function jqt(o){var t=o.cyt||o.q;return t?'<p class="mut" style="font-size:.78rem;margin:6px 0">Na stronie: „'+esc(t)+'”</p>':'';}
 function jdl(o){var a=o.n?[['Organizator',o.f],['Termin',o.do?dm(o.do)+(o.do>=TODAY?' ('+inD(o.do)+')':', minął'):'niepotwierdzony'],['Kto może',o.kto],['Co dostajesz',o.co],['Następny krok',o.krok],['Gdzie',o.w],['Uwagi',o.x]]:[['Firma',o.f],['Gdzie',o.w],['Wymiar',o.h],['Stawka',o.p],['Zgłoszenia do',o.do&&dm(o.do)],['Uwagi',o.x]];return a;}
 function dlist(a,h){a.forEach(function(x){if(x[1]&&x[1]!=='nie podano'&&x[1]!=='firma nie podana')h+='<dt>'+x[0]+'</dt><dd>'+esc(x[1])+'</dd>';});return h;}
@@ -177,7 +183,7 @@ function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'
 function load(k){try{return JSON.parse(localStorage.getItem(k)||'{}')||{};}catch(e){return {};}}
 function store(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 /* ---------- storage: S[id]={v:value,t:ms}; ids ev:, plan:, job:, my: ; DR = not sent yet ---------- */
-var S=load('lt.s'),DR=load('lt.d'),CT=load('lt.c'),HR=load('lt.h'),later=0;
+var S=load('lt.s'),DR=load('lt.d'),CT=load('lt.c'),HR=load('lt.h'),CK=load('lt.k'),later=0;
 function sv(id){return S[id]&&S[id].v||{};}
 /* another tab may have saved meanwhile: take its newer entries before writing, or they would be lost */
 function tabs(){var a=load('lt.s'),b=load('lt.d'),ch=false;Object.keys(a).forEach(function(i){if(a[i]&&(!S[i]||S[i].t<a[i].t)){S[i]=a[i];ch=true;}});Object.keys(b).forEach(function(i){if(S[i])DR[i]=1;});return ch;}
@@ -192,7 +198,7 @@ function owns(id){return (TI[id]||[]).filter(function(o){return te(o).own;}).len
 function gp(id){var p=PB[id],s=sv('plan:'+id);return {p:+s.p||p.p,x:!!s.x,k:!!s.k,n:s.n||''};}
 /* an offer that got its own file has a new id; what was set under the old one still counts */
 function jv(id){var o=JBY[id]||{},a=[id].concat(o.old||[]).filter(function(i){return S['job:'+i];})[0];return a?sv('job:'+a):{};}
-function gj(id){var o=JBY[id]||{},s=jv(id);return {s:s.s!==undefined?s.s:o.s0||'',d:s.d||'',n:s.n||'',r:+s.r||0};}
+function gj(id){var o=JBY[id]||{},s=jv(id);return {s:s.s!==undefined?s.s:o.s0||'',d:s.d||'',n:s.n||'',r:+s.r||0,g:s.g||''};}
 function setK(kind,id,ch){var s=Object.assign({},kind==='job'?jv(id):sv(kind+':'+id));Object.keys(ch).forEach(function(k){s[k]=ch[k];});put(kind+':'+id,s);}
 /* big plans and the user's own entries in one shape */
 function plist(){
@@ -231,6 +237,7 @@ function sync(){
   }).then(function(r){
     var ch=tabs(),c=false;
     r.state.forEach(function(x){if(!S[x[0]]||S[x[0]].t<x[2]){try{S[x[0]]={v:JSON.parse(x[1]),t:x[2]};delete DR[x[0]];ch=true;}catch(e){}}});
+    var ck=r.checks&&typeof r.checks==='object'?r.checks:null;if(JSON.stringify(ck)!==JSON.stringify(CK&&Object.keys(CK).length?CK:null)){CK=ck;store('lt.k',CK||{});c=true;}
     Object.keys(r.data).forEach(function(n){try{CT[n]={v:r.data[n].v,d:JSON.parse(r.data[n].json)};c=true;}catch(e){}});
     if(ch){store('lt.s',S);store('lt.d',DR);}if(c){store('lt.c',CT);use();}
     var hc=JSON.stringify(HR)!==JSON.stringify(r.hours);HR=r.hours;store('lt.h',HR);
@@ -379,7 +386,7 @@ V.rok=function(){
 function inD(d){var n=Math.round((D8(d)-D8(TODAY))/864e5);return n<=0?'dziś':n===1?'jutro':'za '+n+' dni';}
 V.dzis=function(){
   var pl=plist().filter(function(p){return !p.x&&!p.k&&p.f;}),td=pl.filter(function(p){return p.f<=TODAY&&p.to>=TODAY;}),all=onDay(TODAY).filter(function(o){return !te(o).g&&!DUP[o.iid];}),ev=all.filter(function(o){return te(o).r>=2;}),end=plus(TODAY,21);
-  var h='<div class="hd"><h2>'+DN[D8(TODAY).getDay()]+', '+D8(TODAY).getDate()+'.'+TODAY.slice(5,7)+'</h2>'+kbar()+'</div><div class="dz"><section class="bx"><h2>Dzisiaj</h2>';
+  var h='<div class="hd"><h2>'+DN[D8(TODAY).getDay()]+', '+D8(TODAY).getDate()+'.'+TODAY.slice(5,7)+'</h2>'+kbar()+'</div>'+mailBox()+'<div class="dz"><section class="bx"><h2>Dzisiaj</h2>';
   h+=td.length||ev.length?'<div class="st">'+td.map(function(p){return pbtn(p,{d:p.to!==p.f?'do '+dm(p.to):p.s||'cały dzień'});}).join('')+ev.map(function(o){return evb(o,{ad:1});}).join('')+'</div>':'<p class="mut">Nic zaplanowanego na dziś.</p>';
   if(TODAY<=EMAX&&all.length>ev.length)h+='<button data-day="'+TODAY+'">Co jeszcze się dziś dzieje</button>';
   h+='</section><section class="bx"><h2>Najbliższe 3 tygodnie</h2>';
@@ -390,8 +397,8 @@ V.dzis=function(){
   h+='<button data-kv="rok">Wszystkie duże plany</button></section><section class="bx"><h2>Praca</h2>';
   var prep=function(o){return gj(o.id).s==='przyg';},nbd=J.rows.filter(function(o){var g=gj(o.id),n=nleft(o);return n>=0&&n<21&&g.r!==1&&(!g.s||prep(o));}).sort(function(a,b){return a.do.localeCompare(b.do);}),inNb={};nbd.forEach(function(o){inNb[o.id]=1;});
   var rd=J.picks.concat(J.rows.filter(function(o){return !inNb[o.id]&&(gj(o.id).r>=2||prep(o));})).filter(function(o){return (!gj(o.id).s||prep(o))&&!jshut(o);}).sort(function(a,b){return prep(b)-prep(a)||gj(b.id).r-gj(a.id).r;});
-  if(nbd.length)h+='<h3>Nabory z bliskim terminem</h3><div class="st">'+nbd.slice(0,4).map(function(o){return '<button class="e" style="--cc:var(--acc)" data-o="job:'+esc(o.id)+'"><span class="h"><span>'+esc(o.t)+'</span>'+(gj(o.id).r?'<span class="rb r'+gj(o.id).r+'">'+gj(o.id).r+'</span>':'')+'</span><b>'+inD(o.do)+', '+dm(o.do)+'</b> · '+esc([o.f,o.krok].filter(Boolean).join(' · '))+'</button>';}).join('')+'</div>'+(nbd.length>4?'<p class="mut">Jeszcze '+(nbd.length-4)+' naborów w Praca.</p>':'');
-  h+='<div class="nums"><div class="num">'+sentWk()+' z '+J.goal+'<span>wysłane w tym tygodniu</span></div><div class="num">'+rd.length+'<span>czeka na wysłanie</span></div></div><div class="st">'+rd.slice(0,3).map(function(o){return '<button class="e" style="--cc:var(--acc)" data-o="job:'+esc(o.id)+'"><span class="h"><span>'+esc(o.t)+'</span>'+(gj(o.id).r?'<span class="rb r'+gj(o.id).r+'">'+gj(o.id).r+'</span>':'')+'</span>'+(prep(o)?'<b>W przygotowaniu</b> · ':'')+esc([o.f,o.w].filter(Boolean).join(' · '))+'</button>';}).join('')+'</div><button data-sec="praca">Wszystkie oferty</button></section>';
+  if(nbd.length)h+='<h3>Nabory z bliskim terminem</h3><div class="st">'+nbd.slice(0,4).map(function(o){return '<button class="e" style="--cc:var(--acc)" data-o="job:'+esc(o.id)+'"><span class="h"><span>'+esc(o.t)+jbad(o)+'</span>'+(gj(o.id).r?'<span class="rb r'+gj(o.id).r+'">'+gj(o.id).r+'</span>':'')+'</span><b>'+inD(o.do)+', '+dm(o.do)+'</b> · '+esc([o.f,o.krok].filter(Boolean).join(' · '))+'</button>';}).join('')+'</div>'+(nbd.length>4?'<p class="mut">Jeszcze '+(nbd.length-4)+' naborów w Praca.</p>':'');
+  h+='<div class="nums"><div class="num">'+sentWk()+' z '+J.goal+'<span>wysłane w tym tygodniu</span></div><div class="num">'+rd.length+'<span>czeka na wysłanie</span></div></div><div class="st">'+rd.slice(0,3).map(function(o){return '<button class="e" style="--cc:var(--acc)" data-o="job:'+esc(o.id)+'"><span class="h"><span>'+esc(o.t)+jbad(o)+'</span>'+(gj(o.id).r?'<span class="rb r'+gj(o.id).r+'">'+gj(o.id).r+'</span>':'')+'</span>'+(prep(o)?'<b>W przygotowaniu</b> · ':'')+esc([o.f,o.w].filter(Boolean).join(' · '))+'</button>';}).join('')+'</div><button data-sec="praca">Wszystkie oferty</button></section>';
   h+='<section class="bx"><h2>Czas</h2>'+(HR.day===TODAY?'<div class="nums"><div class="num">'+String(HR.today).replace('.',',')+' h<span>dzisiaj</span></div><div class="num">'+String(HR.week).replace('.',',')+' h<span>w tym tygodniu</span></div></div>':'<p class="mut">Godziny pokażą się po synchronizacji.</p>')+'<button data-sec="czas">Zapisz godziny</button></section></div>';
   return h;
 };
@@ -399,6 +406,21 @@ V.dzis=function(){
 function fresh(d){return !!d&&d>plus(TODAY,-7)&&d<=TODAY;}
 function lastZ(o){return o.zm&&o.zm.length&&fresh(o.zm[o.zm.length-1][0])?o.zm[o.zm.length-1]:null;}
 function jshut(o){return o.cs==='zamkniete';}
+/* ---------- daily server check (CK = checks from apiLife; none on an old server): gone offers and employer mail ---------- */
+function dmm(s){return s.slice(8,10)+'.'+s.slice(5,7);}
+function ckj(o){var c=CK&&CK.jobs;if(!c||typeof c!=='object')return null;var a=[o.id].concat(o.old||[]).filter(function(i){return c[i]&&typeof c[i]==='object';})[0];return a?c[a]:null;}
+function jgn(o){var c=ckj(o),s=gj(o.id);return c&&c.s==='gone'&&/^\d{4}-\d\d-\d\d$/.test(c.d||'')&&s.s!=='stare'&&s.s!=='nie'&&s.g!==c.d?c:null;}
+function mails(){return CK&&Array.isArray(CK.mail)?CK.mail.filter(function(m){return m&&typeof m.s==='string'&&/^[\w-]{1,100}$/.test(m.id||'')&&/^\d{4}-\d\d-\d\d/.test(m.d||'');}):[];}
+function jml(o){var ids=[o.id].concat(o.old||[]);return mails().filter(function(m){return m.job&&ids.indexOf(m.job)>=0;});}
+function mlk(m,c){return /^https:\/\/mail\.google\.com\//.test(m.g||'')?'<a'+(c?' class="'+c+'"':'')+' href="'+esc(m.g)+'" target="_blank" rel="noopener noreferrer">Otwórz w Gmailu</a>':'';}
+function jbad(o){var c=jgn(o),l=jml(o);return (c?' <span class="gone" title="Zniknęło ze strony '+dmm(c.d)+' (sprawdzane codziennie)">!</span>':'')+(l.length?' <span class="ml" title="Odpowiedź '+dmm(l[0].d)+': '+esc(l[0].s)+'">✉</span>':'');}
+function jfor(id){if(JBY[id])return JBY[id];var r=null;J.picks.concat(J.rows).forEach(function(o){if((o.old||[]).indexOf(id)>=0)r=o;});return r;}
+function mailBox(){
+  var l=mails().filter(function(m){return m.d.slice(0,10)>=plus(TODAY,-14)&&!sv('my:mail.'+m.id).x;});
+  if(!l.length)return '';
+  return '<section class="bx" style="margin-bottom:16px"><h2>Odpowiedzi od pracodawców</h2><div class="mls">'+l.map(function(m){var o=m.job&&jfor(m.job);
+    return '<div><b>'+esc(m.s)+'</b><br><span class="mut">'+esc(m.f||'')+' · '+dmm(m.d.slice(0,10))+(m.d.length>10?' '+esc(m.d.slice(11,16)):'')+'</span><br>'+(o?'<button class="nm" data-o="job:'+esc(o.id)+'">'+esc(o.t)+'</button>':'<span class="mut">nie przypisane do oferty, sprawdź</span>')+'<div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">'+mlk(m,'lk')+'<button data-mx="'+esc(m.id)+'">Przeczytane</button></div></div>';}).join('')+'</div></section>';
+}
 function jold(o){return gj(o.id).s==='stare';} /* marked by the user, off the list at once */
 function jgone(o){return jold(o)||jshut(o)&&o.cz<=plus(TODAY,-7)||!!o.n&&!!o.do&&o.do<TODAY;} /* an open call is gone when its deadline has passed */ /* closed for a week: off the list, rating and note stay */
 function jobtn(o){var s=gj(o.id).s;return o.m||JS[s]&&s!=='przyg'?'':'<button data-jo="'+esc(o.id)+'">'+(s==='stare'?'Jednak aktualne':'Nieaktualne')+'</button>';}
@@ -407,6 +429,11 @@ function enew(i){var s=gs(i.id);return fresh(i.dn)&&!s.r&&!s.g&&!s.s;}
 function jtag(o){
   if(jshut(o)||jold(o))return ' <span class="stb od">nieaktualne'+(jshut(o)?' '+dm(o.cz):'')+'</span>';
   return (lastZ(o)?' <span class="stb zm">zmiana '+dm(lastZ(o)[0])+'</span>':jnew(o)?' <span class="stb nw">nowe</span>':'')+(o.cs==='blokada'?' <span class="stb od">sprawdź sam</span>':'')+(o.do?' <span class="stb">'+(o.do<TODAY?'termin minął ':'do ')+dm(o.do)+(nleft(o)>=0?', '+inD(o.do):'')+'</span>':o.n?' <span class="stb">termin niepotwierdzony</span>':'');
+}
+function ckline(){
+  if(!CK||typeof CK!=='object'||CK.at===undefined&&!CK.err)return '';
+  var e=Array.isArray(CK.err)?CK.err.filter(Boolean):[];
+  return '<p class="mut">Codzienne sprawdzenie stron i poczty: '+(/^\d{4}-\d\d-\d\d/.test(CK.at||'')?dmm(CK.at.slice(0,10))+' '+esc(CK.at.slice(11,16)):'jeszcze nie było')+(e.length?'<br><span class="cker">'+e.map(esc).join('<br>')+'</span>':'')+'</p>';
 }
 function jck(o){return jshut(o)?dm(o.ck)+', ogłoszenie już nieaktualne':o.cs==='ok'?dm(o.ck)+', ogłoszenie aktualne':o.cs==='blokada'?(o.ck?dm(o.ck)+' strona się nie otworzyła':'Ta strona nie wpuszcza automatów')+', sprawdź sam'+(o.cok?'. Ostatnio aktualne '+dm(o.cok):''):'';}
 function zms(l){return l&&l.length?'<dt>Zmiany</dt><dd><ul>'+l.slice().reverse().map(function(z){return '<li>'+dm(z[0])+': '+esc(z[1])+'</li>';}).join('')+'</ul></dd>':'';}
@@ -421,7 +448,7 @@ function md(t){
 }
 function jrow(o){
   var s=gj(o.id),a=[o.f,o.w,o.h,o.p,o.n&&o.co].filter(function(x){return x&&x!=='nie podano'&&x!=='firma nie podana';}).join(' · ');
-  return '<div class="jb'+(s.s==='nie'?' gray':jshut(o)||jold(o)?' old':'')+(sel==='job:'+o.id?' sel':'')+'" data-o="job:'+esc(o.id)+'"><div><button class="nm">'+esc(o.t)+'</button>'+' <span class="mut">'+JC[jc(o)]+(o.m?' · kontakt':o.n?' · nabór':'')+'</span>'+(o.far?' <span class="stb">za daleko</span>':'')+jtag(o)+'<p>'+esc(a)+'</p>'+(lastZ(o)&&!jshut(o)?'<p><b>Zmiana:</b> '+esc(lastZ(o)[1])+'</p>':'')+(o.n&&o.krok?'<p><b>Krok:</b> '+esc(o.krok)+'</p>':'')+(s.n?'<p><b>Notatka:</b> '+esc(s.n)+'</p>':'')+'</div><div class="ss">'+(o.u[0]?'<a class="lk" href="'+esc(o.u[0][1])+'" target="_blank" rel="noopener noreferrer">'+(o.m||o.n?'Strona':'Ogłoszenie')+'</a>':'')+(JS[s.s]?(s.r?'<span class="rb r'+s.r+'" title="Twoja ocena">'+s.r+'</span>':'<span class="mut" style="font-size:.7rem">bez oceny</span>')+'<span class="stb'+(s.s==='przyg'?' zm':'')+'">'+JS[s.s]+(s.d?' '+dm(s.d):'')+'</span>'+(s.s==='przyg'?'<button data-js="wyslane" data-id="'+esc(o.id)+'">Wysłane</button><button data-js="przyg" data-id="'+esc(o.id)+'">Cofnij</button>'+jobtn(o):''):(s.s==='nie'||s.s==='stare'?'':'<button data-js="przyg" data-id="'+esc(o.id)+'">Przygotowuję</button><button data-js="wyslane" data-id="'+esc(o.id)+'">Wysłane</button>')+rate('job:'+o.id)+jobtn(o))+'</div></div>';
+  return '<div class="jb'+(s.s==='nie'?' gray':jshut(o)||jold(o)?' old':'')+(sel==='job:'+o.id?' sel':'')+'" data-o="job:'+esc(o.id)+'"><div><button class="nm">'+esc(o.t)+'</button>'+jbad(o)+' <span class="mut">'+JC[jc(o)]+(o.m?' · kontakt':o.n?' · nabór':'')+'</span>'+(o.far?' <span class="stb">za daleko</span>':'')+jtag(o)+'<p>'+esc(a)+'</p>'+(lastZ(o)&&!jshut(o)?'<p><b>Zmiana:</b> '+esc(lastZ(o)[1])+'</p>':'')+(o.n&&o.krok?'<p><b>Krok:</b> '+esc(o.krok)+'</p>':'')+(s.n?'<p><b>Notatka:</b> '+esc(s.n)+'</p>':'')+'</div><div class="ss">'+(o.u[0]?'<a class="lk" href="'+esc(o.u[0][1])+'" target="_blank" rel="noopener noreferrer">'+(o.m||o.n?'Strona':'Ogłoszenie')+'</a>':'')+(JS[s.s]?(s.r?'<span class="rb r'+s.r+'" title="Twoja ocena">'+s.r+'</span>':'<span class="mut" style="font-size:.7rem">bez oceny</span>')+'<span class="stb'+(s.s==='przyg'?' zm':'')+'">'+JS[s.s]+(s.d?' '+dm(s.d):'')+'</span>'+(s.s==='przyg'?'<button data-js="wyslane" data-id="'+esc(o.id)+'">Wysłane</button><button data-js="przyg" data-id="'+esc(o.id)+'">Cofnij</button>'+jobtn(o):''):(s.s==='nie'||s.s==='stare'?'':'<button data-js="przyg" data-id="'+esc(o.id)+'">Przygotowuję</button><button data-js="wyslane" data-id="'+esc(o.id)+'">Wysłane</button>')+rate('job:'+o.id)+jobtn(o))+'</div></div>';
 }
 V.praca=function(){
   if(ui.jt==='ocen')return ocenJ();
@@ -440,7 +467,7 @@ V.praca=function(){
   if(nb.length||ui.jk==='nabor')h+='<div class="hd"><h2>Nabory, według terminu</h2><span class="mut">'+nb.length+' · stypendia, konkursy, rezydencje, jamy, przeglądy portfolio</span></div>'+(nb.length?nb.map(jrow).join(''):'<p class="mut">Brak naborów przy tych filtrach.</p>');
   if(ui.jk==='nabor')return h;
   h+='<div class="hd"><h2>Wybrane, do wysłania</h2><span class="mut">'+l.filter(function(o){return live(o)&&!jshut(o);}).length+' · wysłane w tym tygodniu: '+sentWk()+' z '+J.goal+'</span></div>'+(l.length?l.map(jrow).join(''):'<p class="mut">Nic nie czeka na wysłanie'+(ui.jc.length||q||ui.jr?' przy tych filtrach':'')+'.</p>');
-  h+='<div class="hd" style="margin-top:22px"><h2>Pozostałe</h2><span class="mut">'+r.filter(live).length+' · jeszcze niewybrane</span><label><input type="checkbox" data-u="jf"'+(ui.jf?' checked':'')+'> Ukryj za dalekie</label></div><p class="mut">'+(J.scan?'Ostatnie sprawdzenie ofert: '+dm(J.scan)+'. Ogłoszenia zamknięte przez firmę znikają po tygodniu, oznaczone przez Ciebie od razu.':'Starsze ogłoszenia mogą już nie działać.')+' „Kontakt” to firma lub instytucja, do której można się odezwać bez ogłoszenia. „Nabór” to stypendium, konkurs, rezydencja albo inny otwarty nabór z terminem.</p>';
+  h+='<div class="hd" style="margin-top:22px"><h2>Pozostałe</h2><span class="mut">'+r.filter(live).length+' · jeszcze niewybrane</span><label><input type="checkbox" data-u="jf"'+(ui.jf?' checked':'')+'> Ukryj za dalekie</label></div><p class="mut">'+(J.scan?'Ostatnie sprawdzenie ofert: '+dm(J.scan)+'. Ogłoszenia zamknięte przez firmę znikają po tygodniu, oznaczone przez Ciebie od razu.':'Starsze ogłoszenia mogą już nie działać.')+' „Kontakt” to firma lub instytucja, do której można się odezwać bez ogłoszenia. „Nabór” to stypendium, konkurs, rezydencja albo inny otwarty nabór z terminem.</p>'+ckline();
   if(!r.length)return h+(nb.length?'':empty('Nic nie pasuje.'));
   return h+Object.keys(JC).map(function(k){var a=r.filter(function(o){return jc(o)===k;}),c='j-'+k;return a.length?'<details class="cat" data-c="'+c+'"'+(shut[c]?'':' open')+'><summary>'+JC[k]+'<span>'+a.length+'</span></summary>'+a.map(jrow).join('')+'</details>':'';}).join('');
 };
@@ -471,7 +498,7 @@ function ocenJ(){
   var l=queueJ(),c=l.filter(function(o){return !skip['job:'+o.id];}),o=c[0],un='<button data-q="undo"'+(undoJ.length?'':' disabled')+'>← Cofnij</button>',fl=ui.jc.length||q;
   if(!l.length)return empty('Wszystkie oferty ocenione'+(fl?' przy tych filtrach.':'.'),un+' <button data-jt="dowyslania">Zobacz oferty</button>');
   if(!o)return empty('To już koniec, zostały tylko pominięte: '+l.length+'.','<button data-q="again">Wróć do pominiętych</button> '+un);
-  var h='<div class="oc" style="--cc:var(--acc)"><div class="hd"><span class="mut">Zostało '+c.length+(l.length>c.length?', pominięte '+(l.length-c.length):'')+'</span><label><input type="checkbox" data-u="jf"'+(ui.jf?' checked':'')+'> Ukryj za dalekie</label></div><article data-id="'+esc(o.id)+'"><div class="mut">'+JC[jc(o)]+(o.m?' · kontakt bez ogłoszenia':o.n?' · nabór':'')+(o.far?' <span class="stb">za daleko</span>':'')+jtag(o)+'</div><h2>'+esc(o.t)+'</h2><dl>';
+  var h='<div class="oc" style="--cc:var(--acc)"><div class="hd"><span class="mut">Zostało '+c.length+(l.length>c.length?', pominięte '+(l.length-c.length):'')+'</span><label><input type="checkbox" data-u="jf"'+(ui.jf?' checked':'')+'> Ukryj za dalekie</label></div><article data-id="'+esc(o.id)+'"><div class="mut">'+JC[jc(o)]+(o.m?' · kontakt bez ogłoszenia':o.n?' · nabór':'')+(o.far?' <span class="stb">za daleko</span>':'')+jtag(o)+'</div><h2>'+esc(o.t)+jbad(o)+'</h2><dl>';
   h=dlist(jdl(o).concat([['Notatka',gj(o.id).n]]),h);
   h+='</dl>'+jqt(o)+(o.txt?'<p class="tx ot">'+esc(o.txt)+'</p>':'')+(o.u[0]?'<p><a href="'+esc(o.u[0][1])+'" target="_blank" rel="noopener noreferrer">'+(o.m||o.n?'Otwórz stronę':'Otwórz ogłoszenie')+'</a></p>':'')+'</article>';
   return h+btns(un,!o.m);
@@ -589,8 +616,8 @@ function pOther(){
   if(k==='new')return ptop('Nowy wpis')+'<h2 tabindex="-1">Dodaj do kalendarza</h2>'+pForm({f:clamp(TODAY,MAX)});
   if(k==='job'){
     var o=JBY[id],s=gj(id);if(!o)return '';p.style.setProperty('--cc','var(--acc)');
-    var h=ptop(JC[jc(o)]+jwho(o))+'<h2 tabindex="-1">'+esc(o.t)+'</h2><div class="acts">'+o.u.map(function(u,i){return '<a class="lk'+(i?'':' m')+'" href="'+esc(u[1])+'" target="_blank" rel="noopener noreferrer">'+(i||o.u.length>1?esc(u[0]):o.m||o.n?'Otwórz stronę':'Otwórz ogłoszenie')+'</a>';}).join('')+'</div>';
-    h+=rate('job:'+id)+(s.s==='nie'?'<div class="gr">Wyszarzone: poniedziałkowe szukanie nie zaproponuje tego ponownie.</div>':s.s==='stare'?'<div class="gr">Nieaktualne: nie ma go na liście, ocena i notatka zostają. Nowe ogłoszenie tej firmy szukanie może znowu pokazać.</div>':'')+(jobtn(o)?'<div class="acts">'+jobtn(o)+'</div>':'')+'<div class="lb">Status'+(s.d?' ('+dm(s.d)+')':'')+'</div>'+chips('js',JS,s.s)+note2(s.n)+'<dl>';
+    var h=ptop(JC[jc(o)]+jwho(o))+'<h2 tabindex="-1">'+esc(o.t)+jbad(o)+'</h2><div class="acts">'+o.u.map(function(u,i){return '<a class="lk'+(i?'':' m')+'" href="'+esc(u[1])+'" target="_blank" rel="noopener noreferrer">'+(i||o.u.length>1?esc(u[0]):o.m||o.n?'Otwórz stronę':'Otwórz ogłoszenie')+'</a>';}).join('')+'</div>';
+    h+=rate('job:'+id)+(s.s==='nie'?'<div class="gr">Wyszarzone: poniedziałkowe szukanie nie zaproponuje tego ponownie.</div>':s.s==='stare'?'<div class="gr">Nieaktualne: nie ma go na liście, ocena i notatka zostają. Nowe ogłoszenie tej firmy szukanie może znowu pokazać.</div>':'')+(jobtn(o)?'<div class="acts">'+jobtn(o)+'</div>':'')+jdet(o)+'<div class="lb">Status'+(s.d?' ('+dm(s.d)+')':'')+'</div>'+chips('js',JS,s.s)+note2(s.n)+'<dl>';
     h=dlist(jdl(o).concat([['Znalezione',o.d&&dm(o.d)],['Sprawdzone',jck(o)]]),h);
     h+=zms(o.zm)+'</dl>'+jqt(o);if(o.uw)h+='<div class="gr"><b>Zanim wyślesz:</b> '+esc(o.uw)+'</div>';
     if(o.msg)h+='<div class="lb">Gotowa wiadomość</div><div class="msg">'+esc(o.msg)+'</div><button data-copy="'+esc(id)+'">Kopiuj wiadomość</button>';
@@ -664,6 +691,8 @@ document.addEventListener('click',function(e){
   if((b=t.closest('[data-jt]'))){ui.jt=b.getAttribute('data-jt');return go();}
   if(t.closest('[data-new]'))return openP('new:1');
   if((b=t.closest('[data-jo]'))){var oi=b.getAttribute('data-jo'),oj=gj(oi);setK('job',oi,{s:oj.s!=='stare'?'stare':oj.d?'wyslane':''});return render();}
+  if((b=t.closest('[data-gn]'))){var gi2=b.getAttribute('data-gn'),gc=ckj(JBY[gi2]||{id:gi2});if(gc&&gc.d)setK('job',gi2,{g:gc.d});return render();}
+  if((b=t.closest('[data-mx]'))){setK('my','mail.'+b.getAttribute('data-mx'),{x:1});return render();}
   if((b=t.closest('[data-js]'))){var ji=b.getAttribute('data-id')||sel.slice(4),js=b.getAttribute('data-js'),o0=gj(ji),nv=o0.s===js?'':js;setK('job',ji,{s:nv,d:nv&&nv!=='przyg'?(o0.d||TODAY):''});return render();}
   if((b=t.closest('[data-pp]'))){setK(sel.split(':')[0],sel.slice(sel.indexOf(':')+1),{p:+b.getAttribute('data-pp')});return render();}
   if((b=t.closest('[data-pk],[data-px]'))){var pe=plist().filter(function(x){return x.id===sel;})[0];setK(sel.split(':')[0],sel.slice(sel.indexOf(':')+1),b.hasAttribute('data-pk')?{k:!pe.k}:{x:!pe.x});return render();}
